@@ -198,6 +198,25 @@ class EleraKanban
             ],
         ];
 
+        // Totais REAIS por coluna (sem limite), usando os mesmos filtros do quadro
+        $totals = [];
+        foreach ($DB->request([
+            'SELECT'  => ['glpi_tickets.status'],
+            'COUNT'   => 'c',
+            'FROM'    => 'glpi_tickets',
+            'WHERE'   => $where,
+            'GROUPBY' => 'glpi_tickets.status'
+        ]) as $trow) {
+            $s = (int)$trow['status'];
+            if ($s === 1) { $s = 2; }
+            if ($s === 6) { $s = 5; }
+            $totals[$s] = ($totals[$s] ?? 0) + (int)$trow['c'];
+        }
+        foreach ($columns as $cid => &$colRef) {
+            $colRef['total'] = (int)($totals[$cid] ?? 0);
+        }
+        unset($colRef);
+
         $colors = ['#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#EC4899', '#06B6D4', '#F97316'];
 
         foreach ($iterator as $ticket) {

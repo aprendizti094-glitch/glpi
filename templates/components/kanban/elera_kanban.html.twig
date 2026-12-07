@@ -602,7 +602,7 @@
                 <div class="elera-col-header">
                     <div class="col-title-wrap">
                         <span class="col-title">{{ col['alias'] }}</span>
-                        <span class="col-count-pill">{{ col['tickets']|length }}</span>
+                        <span class="col-count-pill" data-extra="{{ max(0, col['total'] - col['tickets']|length) }}">{{ max(col['total'], col['tickets']|length) }}</span>
                     </div>
                     <span class="col-target-badge">{{ col['target'] }}</span>
                 </div>
@@ -613,7 +613,7 @@
                         <div class="summary-header">Hoje até o momento</div>
                         <div class="summary-stat-row">
                             <span class="stat-label">Atendidos</span>
-                            <span class="stat-value">{{ col['tickets']|length }}</span>
+                            <span class="stat-value" data-extra="{{ max(0, col['total'] - col['tickets']|length) }}">{{ max(col['total'], col['tickets']|length) }}</span>
                         </div>
                         <div class="summary-stat-row">
                             <span class="stat-label">Concluídos na meta</span>
@@ -792,8 +792,8 @@ function onKanbanDrop(e, targetStatus) {
 
     // Atualiza contadores dos headers das colunas
     document.querySelectorAll('.elera-kanban-col').forEach(function(c) {
-        const count = c.querySelectorAll('.elera-ticket-card').length;
         const countBadge = c.querySelector('.col-count-pill');
+        const count = c.querySelectorAll('.elera-ticket-card').length + (countBadge ? parseInt(countBadge.dataset.extra || '0', 10) : 0);
         if (countBadge) countBadge.textContent = count;
     });
 
@@ -996,8 +996,8 @@ window.addEventListener('glpi:live_ticket_update', function(e) {
 
                 // Atualizar contadores das colunas
                 document.querySelectorAll('.elera-kanban-col').forEach(function(c) {
-                    const count = c.querySelectorAll('.elera-ticket-card').length;
                     const countBadge = c.querySelector('.col-count-pill');
+                    const count = c.querySelectorAll('.elera-ticket-card').length + (countBadge ? parseInt(countBadge.dataset.extra || '0', 10) : 0);
                     if (countBadge) countBadge.textContent = count;
                 });
             }

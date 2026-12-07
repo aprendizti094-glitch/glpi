@@ -526,12 +526,12 @@
         if (changed) {
             // Recalcula contadores das colunas
             document.querySelectorAll('.elera-kanban-col').forEach(function(c) {
-                var count = c.querySelectorAll('.elera-ticket-card').length;
                 var badge = c.querySelector('.col-count-pill');
+                var count = c.querySelectorAll('.elera-ticket-card').length + (badge ? parseInt(badge.dataset.extra || '0', 10) : 0);
                 if (badge) badge.textContent = count;
             });
-            var solvedCount = document.querySelectorAll('.elera-kanban-col.col-solved .elera-ticket-card').length;
             var solvedStat = document.querySelector('.elera-today-summary-card .stat-value');
+            var solvedCount = document.querySelectorAll('.elera-kanban-col.col-solved .elera-ticket-card').length + (solvedStat ? parseInt(solvedStat.dataset.extra || '0', 10) : 0);
             if (solvedStat) solvedStat.textContent = solvedCount;
         }
     }
