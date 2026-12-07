@@ -110,7 +110,8 @@ class EleraKanban
             }
         }
 
-        $iterator = $DB->request([
+        $buildQuery = function (array $extraWhere, int $limit) use ($where) {
+            return [
             'SELECT' => [
                 'glpi_tickets.id',
                 'glpi_tickets.name',
@@ -147,10 +148,16 @@ class EleraKanban
                     ]
                 ]
             ],
-            'WHERE' => $where,
+            'WHERE' => array_merge($where, $extraWhere),
             'ORDER' => 'glpi_tickets.date_mod DESC',
-            'LIMIT' => 150
-        ]);
+            'LIMIT' => $limit
+            ];
+        };
+
+        // Chamados ABERTOS: sem limite (nunca somem do quadro). Concluidos/Fechados: ultimos 150.
+        $openRows   = iterator_to_array($DB->request($buildQuery(["glpi_tickets.status NOT IN (" . CommonITILObject::SOLVED . ", " . CommonITILObject::CLOSED . ")"], 1000)), false);
+        $solvedRows = iterator_to_array($DB->request($buildQuery(["glpi_tickets.status IN (" . CommonITILObject::SOLVED . ", " . CommonITILObject::CLOSED . ")"], 150)), false);
+        $iterator   = array_merge($openRows, $solvedRows);
 
         $columns = [
             2 => [

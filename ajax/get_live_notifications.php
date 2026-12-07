@@ -160,18 +160,12 @@ try {
             $latestTicketId = $tid;
         }
         $sigParts[] = $tid . ':' . $tStatus . ':' . ($tRow['date_mod'] ?? '') . ':' . (int)($tRow['itilcategories_id'] ?? 0) . ':' . (int)($tRow['urgency'] ?? 3);
-        $kpiCounts['total']++;
-        if ($tStatus === 1) {
-            $kpiCounts['new']++;
-        } elseif ($tStatus === 2 || $tStatus === 3) {
-            $kpiCounts['assigned']++;
-        } elseif ($tStatus === 4) {
-            $kpiCounts['waiting']++;
-        } elseif ($tStatus === 5 || $tStatus === 6) {
-            $kpiCounts['solved']++;
-        }
     }
     $kanbanSignature = md5(implode('|', $sigParts));
+    // KPIs: contagem COMPLETA via GROUP BY (mesma regra do render inicial), nunca da amostra de 200 linhas
+    if (class_exists('EleraKanban')) {
+        $kpiCounts = EleraKanban::getKpiCounts();
+    }
 } catch (\Throwable $e) {}
 
 $techStatus = class_exists('EleraKanban') ? EleraKanban::getTechniciansStatus() : ['is_busy' => false, 'status_label' => 'Técnicos Disponíveis', 'status_sub' => 'Fila livre'];
