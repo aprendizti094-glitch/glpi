@@ -1875,6 +1875,8 @@ class Contract extends CommonDBTM
 
     /**
      * Retorna contratos ativos próximos do vencimento (ou vencidos) dentro de N dias para aviso visual.
+     * Contratos com periodicidade mensal/recorrente (renewal = 2 e periodicity > 0) avançam
+     * automaticamente o ciclo para o próximo vencimento da fatura.
      */
     public static function getExpiringContractsSummary(int $days = 30): array
     {
@@ -1888,31 +1890,55 @@ class Contract extends CommonDBTM
                     'num',
                     'begin_date',
                     'duration',
-                    new \QueryExpression('DATE_FORMAT(ADDDATE(`begin_date`, INTERVAL `duration` MONTH), "%d/%m/%Y") AS end_date_br'),
-                    new \QueryExpression('DATEDIFF(ADDDATE(`begin_date`, INTERVAL `duration` MONTH), CURDATE()) AS days_left'),
+                    'periodicity',
+                    'renewal',
                 ],
                 'FROM'   => self::getTable(),
                 'WHERE'  => [
-                    'is_deleted' => 0,
+                    'is_deleted'  => 0,
                     'is_template' => 0,
                     ['NOT' => ['begin_date' => null]],
-                    'duration'   => ['>', 0],
-                    new \QueryExpression('DATEDIFF(ADDDATE(`begin_date`, INTERVAL `duration` MONTH), CURDATE()) <= ' . (int)$days),
+                    'duration'    => ['>', 0],
                 ],
-                'ORDER'  => [
-                    new \QueryExpression('DATEDIFF(ADDDATE(`begin_date`, INTERVAL `duration` MONTH), CURDATE()) ASC'),
-                ],
-                'LIMIT'  => 15,
             ]);
+
+            $todayTs = strtotime(date('Y-m-d'));
             foreach ($iterator as $row) {
-                $list[] = [
-                    'id'          => (int)$row['id'],
-                    'name'        => (string)$row['name'],
-                    'num'         => (string)$row['num'],
-                    'end_date_br' => (string)$row['end_date_br'],
-                    'days_left'   => (int)$row['days_left'],
-                ];
+                $begin = (string)$row['begin_date'];
+                $dur   = (int)$row['duration'];
+                $per   = (int)$row['periodicity'];
+                $ren   = (int)$row['renewal'];
+
+                $endTs = strtotime($begin . " +{$dur} months");
+                if ($endTs === false) {
+                    continue;
+                }
+
+                // Se for contrato recorrente/mensal, calcula o vencimento da fatura do ciclo atual
+                if ($ren === self::RENEWAL_TACIT && $per > 0) {
+                    $guard = 0;
+                    while ($endTs < strtotime('-3 days', $todayTs) && $guard < 120) {
+                        $endTs = strtotime(date('Y-m-d', $endTs) . " +{$per} months");
+                        $guard++;
+                    }
+                }
+
+                $daysLeft = (int)round(($endTs - $todayTs) / 86400);
+                if ($daysLeft <= $days) {
+                    $list[] = [
+                        'id'          => (int)$row['id'],
+                        'name'        => (string)$row['name'],
+                        'num'         => (string)$row['num'],
+                        'end_date_br' => date('d/m/Y', $endTs),
+                        'days_left'   => $daysLeft,
+                    ];
+                }
             }
+
+            usort($list, function ($a, $b) {
+                return $a['days_left'] <=> $b['days_left'];
+            });
+            $list = array_slice($list, 0, 15);
         } catch (\Throwable $e) {
         }
         return $list;
