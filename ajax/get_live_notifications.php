@@ -170,6 +170,25 @@ try {
 
 $techStatus = class_exists('EleraKanban') ? EleraKanban::getTechniciansStatus() : ['is_busy' => false, 'status_label' => 'Técnicos Disponíveis', 'status_sub' => 'Fila livre'];
 
+$contractAlert = null;
+if ($isTechnician && class_exists('Contract') && method_exists('Contract', 'getExpiringContractsSummary')) {
+    $expiring = Contract::getExpiringContractsSummary(30);
+    if (!empty($expiring)) {
+        $triggerFile = $cacheDir . '/contract_alert_nonce.txt';
+        $nonce = file_exists($triggerFile) ? trim((string)@file_get_contents($triggerFile)) : date('Y-m-d');
+        $first = $expiring[0];
+        $contractAlert = [
+            'id'           => 'contract_alert_' . date('Y-m-d') . '_' . $nonce,
+            'type'         => 'contract_alert',
+            'count'        => count($expiring),
+            'first_name'   => $first['name'],
+            'days_left'    => $first['days_left'],
+            'end_date_br'  => $first['end_date_br'],
+            'time_str'     => date('H:i')
+        ];
+    }
+}
+
 $responseJson = json_encode([
     'success'          => true,
     'server_time'      => time(),
@@ -180,7 +199,8 @@ $responseJson = json_encode([
     'new_events'       => $newEvents,
     'active_tickets'   => $activeTickets,
     'active_incidents' => $activeIncidents,
-    'tech_status'      => $techStatus
+    'tech_status'      => $techStatus,
+    'contract_alert'   => $contractAlert
 ]);
 
 ignore_user_abort(true);

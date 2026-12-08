@@ -264,11 +264,57 @@
 
     // Exibe Toast Apple HIG
     function showLiveToast(evt) {
-        if (!evt || !evt.ticket_id) return;
+        if (!evt) return;
         // Pop-ups são estritamente exclusivos para a equipe técnica de TI
         if (window.__glpiIsTechnician === false) {
             return;
         }
+        if (evt.type === 'contract_alert') {
+            if (evt.id && getSeenEvents().indexOf(evt.id) !== -1) {
+                return;
+            }
+            if (evt.id) {
+                if (document.getElementById('toast-' + evt.id)) return;
+                markEventSeen(evt.id);
+            }
+            var cContainer = ensureToastContainer();
+            var cToast = document.createElement('div');
+            cToast.className = 'glpi-live-toast glpi-toast-enter';
+            cToast.id = 'toast-' + (evt.id || ('contract_' + Date.now()));
+            cToast.style.borderColor = 'rgba(245, 158, 11, 0.45)';
+            var daysTxt = evt.days_left < 0
+                ? ('vencido há ' + Math.abs(evt.days_left) + 'd')
+                : (evt.days_left === 0 ? 'vence hoje' : ('vence em ' + evt.days_left + ' dias (' + escapeHtml(evt.end_date_br) + ')'));
+            cToast.innerHTML =
+                '<div class="glpi-toast-header" style="background:rgba(245,158,11,0.10);">' +
+                    '<span class="glpi-toast-badge" style="color:#B45309;">' +
+                        '<span class="glpi-toast-pulsing-dot" style="background:#F59E0B;"></span>' +
+                        'Aviso de Contrato' +
+                    '</span>' +
+                    '<span class="glpi-toast-time">' + (evt.time_str || 'Agora') + '</span>' +
+                    '<button type="button" class="glpi-toast-close" title="Fechar">&times;</button>' +
+                '</div>' +
+                '<div class="glpi-toast-body">' +
+                    '<div class="glpi-toast-avatar" style="background:#F59E0B;"><i class="ti ti-alert-triangle"></i></div>' +
+                    '<div class="glpi-toast-content">' +
+                        '<div class="glpi-toast-tech">' +
+                            '<strong>' + evt.count + ' contrato(s)</strong> próximo(s) do vencimento ' +
+                            '<a href="' + getRootDoc() + '/front/contract.php" class="glpi-toast-id" style="background:#FEF3C7;color:#B45309;">Ver Contratos</a>' +
+                        '</div>' +
+                        '<div class="glpi-toast-title" title="' + escapeHtml(evt.first_name) + '">' +
+                            escapeHtml(evt.first_name) + ' — ' + daysTxt +
+                        '</div>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="glpi-toast-progress"><div class="glpi-toast-progress-bar" style="background:#F59E0B;"></div></div>';
+            cContainer.appendChild(cToast);
+            playChimeSound();
+            var cClose = cToast.querySelector('.glpi-toast-close');
+            if (cClose) cClose.addEventListener('click', function() { dismissToast(cToast); });
+            setTimeout(function() { dismissToast(cToast); }, 12000);
+            return;
+        }
+        if (!evt.ticket_id) return;
 
         // 1. Marca o ID do evento como visto imediatamente para que o polling nunca o exiba de novo
         if (evt.id) {
@@ -568,6 +614,11 @@
                         // Atualiza status de ocupação dos técnicos para o Self-Service
                         if (data.tech_status) {
                             updateTechStatusBanner(data.tech_status);
+                        }
+
+                        // Aviso de vencimento de contratos para Técnicos e Admins
+                        if (data.contract_alert && window.__glpiIsTechnician) {
+                            showLiveToast(data.contract_alert);
                         }
 
                         // Atualiza os KPIs de topo e contador caso estejam na tela de chamados
