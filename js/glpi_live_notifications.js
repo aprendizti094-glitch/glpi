@@ -36,15 +36,15 @@
         style.textContent = 
             '.glpi-live-toast-container {' +
                 'position: fixed;' +
-                'top: 24px;' +
+                'top: 84px;' +
                 'right: 24px;' +
                 'z-index: 9999999;' +
                 'display: flex;' +
                 'flex-direction: column;' +
                 'gap: 12px;' +
                 'pointer-events: none;' +
-                'max-width: 420px;' +
-                'width: calc(100vw - 48px);' +
+                'max-width: 400px;' +
+                'width: calc(100vw - 32px);' +
             '}' +
             '.glpi-live-toast {' +
                 'pointer-events: auto;' +
@@ -194,7 +194,51 @@
             '@keyframes glpiToastProgress {' +
                 'from { width: 100%; }' +
                 'to { width: 0%; }' +
-            '}';
+            '}' +
+            '.glpi-ct-toast {' +
+                'background: #FFFFFF !important;' +
+                'border: 1px solid rgba(245, 158, 11, 0.35) !important;' +
+                'box-shadow: 0 20px 45px rgba(15, 23, 42, 0.16), 0 4px 12px rgba(245, 158, 11, 0.12) !important;' +
+                'border-radius: 18px !important;' +
+            '}' +
+            '.glpi-ct-head {' +
+                'display: flex; align-items: center; justify-content: space-between;' +
+                'padding: 10px 14px; background: linear-gradient(90deg, #FFFBEB 0%, #FEF3C7 100%);' +
+                'border-bottom: 1px solid rgba(245, 158, 11, 0.18);' +
+            '}' +
+            '.glpi-ct-badge {' +
+                'display: inline-flex; align-items: center; gap: 7px;' +
+                'font-size: 0.72rem; font-weight: 800; letter-spacing: 0.05em;' +
+                'text-transform: uppercase; color: #B45309 !important;' +
+            '}' +
+            '.glpi-ct-dot {' +
+                'width: 8px; height: 8px; border-radius: 50%; background: #F59E0B;' +
+                'box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25);' +
+            '}' +
+            '.glpi-ct-body { padding: 14px 16px 12px; display: flex; gap: 12px; align-items: flex-start; }' +
+            '.glpi-ct-icon {' +
+                'width: 40px; height: 40px; min-width: 40px; border-radius: 12px;' +
+                'display: flex; align-items: center; justify-content: center;' +
+                'background: #FEF3C7; color: #D97706 !important; font-size: 1.25rem;' +
+            '}' +
+            '.glpi-ct-icon.is-urgent { background: #FEE2E2; color: #DC2626 !important; }' +
+            '.glpi-ct-main { flex: 1; min-width: 0; }' +
+            '.glpi-ct-heading { font-size: 0.92rem; font-weight: 700; color: #0F172A !important; line-height: 1.3; margin-bottom: 4px; }' +
+            '.glpi-ct-sub { font-size: 0.80rem; color: #475569 !important; line-height: 1.4; word-break: break-word; }' +
+            '.glpi-ct-pill {' +
+                'display: inline-block; margin-top: 6px; padding: 2px 9px; border-radius: 999px;' +
+                'font-size: 0.73rem; font-weight: 700; background: #FEF3C7; color: #B45309 !important;' +
+            '}' +
+            '.glpi-ct-pill.is-urgent { background: #FEE2E2; color: #DC2626 !important; }' +
+            '.glpi-ct-foot { padding: 0 16px 14px; display: flex; justify-content: flex-end; }' +
+            '.glpi-ct-btn {' +
+                'display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px;' +
+                'border-radius: 999px; font-size: 0.78rem; font-weight: 700; text-decoration: none !important;' +
+                'background: linear-gradient(135deg, #F97316 0%, #EA580C 100%) !important;' +
+                'color: #FFFFFF !important; box-shadow: 0 4px 12px rgba(249, 115, 22, 0.30);' +
+                'transition: transform 0.15s ease, box-shadow 0.15s ease;' +
+            '}' +
+            '.glpi-ct-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(249, 115, 22, 0.40); color: #FFFFFF !important; }';
         document.head.appendChild(style);
     }
 
@@ -279,34 +323,34 @@
             }
             var cContainer = ensureToastContainer();
             var cToast = document.createElement('div');
-            cToast.className = 'glpi-live-toast glpi-toast-enter';
+            cToast.className = 'glpi-live-toast glpi-toast-enter glpi-ct-toast';
             cToast.id = 'toast-' + (evt.id || ('contract_' + Date.now()));
-            cToast.style.borderColor = 'rgba(245, 158, 11, 0.45)';
+            var isUrgent = (evt.days_left <= 0);
             var daysTxt = evt.days_left < 0
-                ? ('vencido há ' + Math.abs(evt.days_left) + 'd')
-                : (evt.days_left === 0 ? 'vence hoje' : ('vence em ' + evt.days_left + ' dias (' + escapeHtml(evt.end_date_br) + ')'));
+                ? ('Vencido há ' + Math.abs(evt.days_left) + 'd (' + escapeHtml(evt.end_date_br) + ')')
+                : (evt.days_left === 0 ? ('Vence hoje (' + escapeHtml(evt.end_date_br) + ')') : ('Vence em ' + evt.days_left + ' dias (' + escapeHtml(evt.end_date_br) + ')'));
+            var plural = (evt.count === 1) ? 'contrato próximo do vencimento' : 'contratos próximos do vencimento';
             cToast.innerHTML =
-                '<div class="glpi-toast-header" style="background:rgba(245,158,11,0.10);">' +
-                    '<span class="glpi-toast-badge" style="color:#B45309;">' +
-                        '<span class="glpi-toast-pulsing-dot" style="background:#F59E0B;"></span>' +
-                        'Aviso de Contrato' +
+                '<div class="glpi-ct-head">' +
+                    '<span class="glpi-ct-badge">' +
+                        '<span class="glpi-ct-dot"></span>' +
+                        'Aviso de Vencimento' +
                     '</span>' +
                     '<span class="glpi-toast-time">' + (evt.time_str || 'Agora') + '</span>' +
                     '<button type="button" class="glpi-toast-close" title="Fechar">&times;</button>' +
                 '</div>' +
-                '<div class="glpi-toast-body">' +
-                    '<div class="glpi-toast-avatar" style="background:#F59E0B;"><i class="ti ti-alert-triangle"></i></div>' +
-                    '<div class="glpi-toast-content">' +
-                        '<div class="glpi-toast-tech">' +
-                            '<strong>' + evt.count + ' contrato(s)</strong> próximo(s) do vencimento ' +
-                            '<a href="' + getRootDoc() + '/front/contract.php" class="glpi-toast-id" style="background:#FEF3C7;color:#B45309;">Ver Contratos</a>' +
-                        '</div>' +
-                        '<div class="glpi-toast-title" title="' + escapeHtml(evt.first_name) + '">' +
-                            escapeHtml(evt.first_name) + ' — ' + daysTxt +
-                        '</div>' +
+                '<div class="glpi-ct-body">' +
+                    '<div class="glpi-ct-icon' + (isUrgent ? ' is-urgent' : '') + '"><i class="ti ti-alert-triangle"></i></div>' +
+                    '<div class="glpi-ct-main">' +
+                        '<div class="glpi-ct-heading">' + evt.count + ' ' + plural + '</div>' +
+                        '<div class="glpi-ct-sub">' + escapeHtml(evt.first_name) + '</div>' +
+                        '<span class="glpi-ct-pill' + (isUrgent ? ' is-urgent' : '') + '">' + daysTxt + '</span>' +
                     '</div>' +
                 '</div>' +
-                '<div class="glpi-toast-progress"><div class="glpi-toast-progress-bar" style="background:#F59E0B;"></div></div>';
+                '<div class="glpi-ct-foot">' +
+                    '<a href="' + getRootDoc() + '/front/contract.php" class="glpi-ct-btn">Ver Contratos &rarr;</a>' +
+                '</div>' +
+                '<div class="glpi-toast-progress"><div class="glpi-toast-progress-bar" style="background:linear-gradient(90deg,#F59E0B,#F97316);"></div></div>';
             cContainer.appendChild(cToast);
             playChimeSound();
             var cClose = cToast.querySelector('.glpi-toast-close');
