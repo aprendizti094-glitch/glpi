@@ -311,7 +311,17 @@
             playChimeSound();
             var cClose = cToast.querySelector('.glpi-toast-close');
             if (cClose) cClose.addEventListener('click', function() { dismissToast(cToast); });
-            setTimeout(function() { dismissToast(cToast); }, 12000);
+            var cTimer = setTimeout(function() { dismissToast(cToast); }, 25000);
+            cToast.addEventListener('mouseenter', function() {
+                clearTimeout(cTimer);
+                var bar = cToast.querySelector('.glpi-toast-progress-bar');
+                if (bar) bar.style.animationPlayState = 'paused';
+            });
+            cToast.addEventListener('mouseleave', function() {
+                var bar = cToast.querySelector('.glpi-toast-progress-bar');
+                if (bar) bar.style.animationPlayState = 'running';
+                cTimer = setTimeout(function() { dismissToast(cToast); }, 6000);
+            });
             return;
         }
         if (!evt.ticket_id) return;
