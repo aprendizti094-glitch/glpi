@@ -402,18 +402,18 @@ class Cartridge extends CommonDBRelation
                 $out .= "<table  class='tab_format $highlight' width='100%'><tr><td>";
                 $out .= __('Total') . "</td><td>$total";
                 $out .= "</td><td class='b'>";
-                $out .= _nx('cartridge', 'New', 'New', $unused);
+                $out .= 'Em estoque';
                 $out .= "</td><td class='b'>$unused</td></tr>";
                 $out .= "<tr><td>";
-                $out .= _nx('cartridge', 'Used', 'Used', $used);
+                $out .= 'Em uso';
                 $out .= "</td><td>$used</td><td>";
-                $out .= _nx('cartridge', 'Worn', 'Worn', $old);
+                $out .= 'Vazios';
                 $out .= "</td><td>$old</td></tr></table>";
             } else {
                 //TRANS : for display cartridges count : %1$d is the total number,
                 //        %2$d the new one, %3$d the used one, %4$d worn one
                 $out .= sprintf(
-                    __('Total: %1$d (%2$d new, %3$d used, %4$d worn)'),
+                    'Total: %1$d (%2$d em estoque, %3$d em uso, %4$d vazios)',
                     $total,
                     $unused,
                     $used,
@@ -460,14 +460,14 @@ class Cartridge extends CommonDBRelation
                 $out .= __('Total') . "</td><td>$total";
                 $out .= "</td><td colspan='2'></td><tr>";
                 $out .= "<tr><td>";
-                $out .= _nx('cartridge', 'Used', 'Used', $used);
+                $out .= 'Em uso';
                 $out .= "</td><td>$used</span></td><td>";
-                $out .= _nx('cartridge', 'Worn', 'Worn', $old);
+                $out .= 'Vazios';
                 $out .= "</td><td>$old</span></td></tr></table>";
             } else {
                 //TRANS : for display cartridges count : %1$d is the total number,
                 //        %2$d the used one, %3$d the worn one
-                $out .= sprintf(__('Total: %1$d (%2$d used, %3$d worn)'), $total, $used, $old);
+                $out .= sprintf('Total: %1$d (%2$d em uso, %3$d vazios)', $total, $used, $old);
             }
         } else {
             if (!$nohtml) {
@@ -713,12 +713,12 @@ class Cartridge extends CommonDBRelation
     {
 
         if (is_null($date_use) || empty($date_use)) {
-            return _nx('cartridge', 'New', 'New', 1);
+            return 'Em estoque';
         }
         if (is_null($date_out) || empty($date_out)) {
-            return _nx('cartridge', 'Used', 'Used', 1);
+            return 'Em uso';
         }
-        return _nx('cartridge', 'Worn', 'Worn', 1);
+        return 'Vazios';
     }
 
 
