@@ -1872,4 +1872,49 @@ class Contract extends CommonDBTM
         ],
         ];
     }
+
+    /**
+     * Retorna contratos ativos próximos do vencimento (ou vencidos) dentro de N dias para aviso visual.
+     */
+    public static function getExpiringContractsSummary(int $days = 30): array
+    {
+        global $DB;
+        $list = [];
+        try {
+            $iterator = $DB->request([
+                'SELECT' => [
+                    'id',
+                    'name',
+                    'num',
+                    'begin_date',
+                    'duration',
+                    new \QueryExpression('DATE_FORMAT(ADDDATE(`begin_date`, INTERVAL `duration` MONTH), "%d/%m/%Y") AS end_date_br'),
+                    new \QueryExpression('DATEDIFF(ADDDATE(`begin_date`, INTERVAL `duration` MONTH), CURDATE()) AS days_left'),
+                ],
+                'FROM'   => self::getTable(),
+                'WHERE'  => [
+                    'is_deleted' => 0,
+                    'is_template' => 0,
+                    ['NOT' => ['begin_date' => null]],
+                    'duration'   => ['>', 0],
+                    new \QueryExpression('DATEDIFF(ADDDATE(`begin_date`, INTERVAL `duration` MONTH), CURDATE()) <= ' . (int)$days),
+                ],
+                'ORDER'  => [
+                    new \QueryExpression('DATEDIFF(ADDDATE(`begin_date`, INTERVAL `duration` MONTH), CURDATE()) ASC'),
+                ],
+                'LIMIT'  => 15,
+            ]);
+            foreach ($iterator as $row) {
+                $list[] = [
+                    'id'          => (int)$row['id'],
+                    'name'        => (string)$row['name'],
+                    'num'         => (string)$row['num'],
+                    'end_date_br' => (string)$row['end_date_br'],
+                    'days_left'   => (int)$row['days_left'],
+                ];
+            }
+        } catch (\Throwable $e) {
+        }
+        return $list;
+    }
 }

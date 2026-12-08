@@ -668,6 +668,38 @@
     });
     </script>
 {% endif %}
+{% if itemtype == 'Contract' and data['display_type'] != constant('Search::GLOBAL_SEARCH') %}
+    {% set expiring_contracts = call('Contract::getExpiringContractsSummary', [30]) %}
+    {% if expiring_contracts|length > 0 %}
+        <div class="alert alert-warning d-flex flex-column gap-2 mb-3 shadow-sm" style="border-radius:16px; border:1px solid #F59E0B; background:#FFFBEB; color:#92400E; padding:14px 18px;">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <div class="d-flex align-items-center gap-2 fw-bold" style="font-size:0.95rem;">
+                    <i class="ti ti-alert-triangle" style="font-size:1.25rem; color:#D97706;"></i>
+                    <span>Aviso de Vencimento: {{ expiring_contracts|length }} contrato(s) vencendo nos próximos 30 dias</span>
+                </div>
+                <span class="badge" style="background:#FEF3C7; color:#B45309; border:1px solid #FCD34D;">Alerta Automático Ativo</span>
+            </div>
+            <div class="d-flex flex-wrap gap-2 mt-1">
+                {% for ec in expiring_contracts %}
+                    <a href="{{ asset_path('/front/contract.form.php') }}?id={{ ec['id'] }}"
+                       class="text-decoration-none d-inline-flex align-items-center gap-2 px-3 py-1"
+                       style="background:#FFFFFF; border:1px solid {{ ec['days_left'] <= 7 ? '#FCA5A5' : '#FDE68A' }}; border-radius:999px; color:#1E293B; font-size:0.8rem; font-weight:600;">
+                        <span>{{ ec['name'] }}</span>
+                        <span class="badge" style="background:{{ ec['days_left'] <= 0 ? '#FEE2E2' : '#FEF3C7' }}; color:{{ ec['days_left'] <= 0 ? '#DC2626' : '#B45309' }}; border-radius:999px;">
+                            {% if ec['days_left'] < 0 %}
+                                Vencido há {{ ec['days_left']|abs }}d ({{ ec['end_date_br'] }})
+                            {% elseif ec['days_left'] == 0 %}
+                                Vence hoje ({{ ec['end_date_br'] }})
+                            {% else %}
+                                Vence em {{ ec['days_left'] }}d ({{ ec['end_date_br'] }})
+                            {% endif %}
+                        </span>
+                    </a>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+{% endif %}
 <div
     class="card search-card"
     data-testid="search-format-{{ as_map ? "map" : "table" }}"
