@@ -331,6 +331,96 @@
         }
     }
 
+    // Notificação nativa do Sistema Operacional (Windows/macOS — aparece por cima de qualquer aplicativo)
+    function sendDesktopNotification(title, body, targetUrl, tag) {
+        try {
+            if (!('Notification' in window) || Notification.permission !== 'granted') return;
+            var n = new Notification(title, {
+                body: body || '',
+                icon: getRootDoc() + '/pics/brago_logo.png',
+                tag: tag || undefined,
+                requireInteraction: false
+            });
+            n.onclick = function() {
+                try { window.focus(); } catch (e) {}
+                if (targetUrl) {
+                    window.location.href = targetUrl;
+                }
+                n.close();
+            };
+        } catch (e) {}
+    }
+
+    // Solicita permissão de notificações do Windows de forma respeitosa (Apple HIG)
+    function maybePromptDesktopNotifications() {
+        try {
+            if (!window.__glpiIsTechnician) return;
+            if (!('Notification' in window) || Notification.permission !== 'default') return;
+            if (window.__glpiDesktopPromptShown) return;
+            if (localStorage.getItem('glpi_desktop_notif_dismissed') === '1') return;
+            window.__glpiDesktopPromptShown = true;
+
+            injectStyles();
+            var stack = document.getElementById('hig-notif-stack');
+            if (!stack) {
+                stack = document.createElement('div');
+                stack.id = 'hig-notif-stack';
+                stack.className = 'hig-notif-stack';
+                document.body.appendChild(stack);
+            }
+            if (document.getElementById('hig-notif-desktop-perm')) return;
+
+            var card = document.createElement('div');
+            card.className = 'hig-notif hig-notif-enter';
+            card.id = 'hig-notif-desktop-perm';
+            card.style.cursor = 'default';
+            var bellSvg = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
+
+            card.innerHTML =
+                '<div class="hig-notif-icon" style="background:linear-gradient(180deg,#0A84FF 0%,#007AFF 100%) !important;box-shadow:inset 0 0.5px 0 rgba(255,255,255,0.35),0 2px 6px rgba(0,122,255,0.28) !important;">' + bellSvg + '</div>' +
+                '<div class="hig-notif-main">' +
+                    '<div class="hig-notif-top">' +
+                        '<span class="hig-notif-title">Avisos na área de trabalho</span>' +
+                        '<span class="hig-notif-time">GLPI</span>' +
+                    '</div>' +
+                    '<div class="hig-notif-body">Receba alertas de contratos e chamados por cima de outros aplicativos mesmo em segundo plano.</div>' +
+                    '<div class="hig-notif-actions">' +
+                        '<button type="button" class="hig-notif-later" style="background:none;border:none;padding:0;font-size:12px;font-weight:500;color:rgba(60,60,67,0.60);cursor:pointer;">Agora não</button>' +
+                        '<button type="button" class="hig-notif-allow" style="background:none;border:none;padding:0;font-size:13px;font-weight:600;color:#007AFF;cursor:pointer;">Ativar notificações</button>' +
+                    '</div>' +
+                '</div>' +
+                '<button type="button" class="hig-notif-close" aria-label="Fechar" title="Fechar">&times;</button>';
+
+            var closePerm = function(remember) {
+                if (remember) {
+                    try { localStorage.setItem('glpi_desktop_notif_dismissed', '1'); } catch (e) {}
+                }
+                if (card.classList.contains('hig-notif-leave')) return;
+                card.classList.remove('hig-notif-enter');
+                card.classList.add('hig-notif-leave');
+                setTimeout(function() { if (card.parentNode) card.parentNode.removeChild(card); }, 230);
+            };
+
+            card.querySelector('.hig-notif-close').addEventListener('click', function() { closePerm(true); });
+            card.querySelector('.hig-notif-later').addEventListener('click', function() { closePerm(true); });
+            card.querySelector('.hig-notif-allow').addEventListener('click', function() {
+                Notification.requestPermission().then(function(perm) {
+                    closePerm(false);
+                    if (perm === 'granted') {
+                        sendDesktopNotification(
+                            'Notificações ativadas · GLPI',
+                            'Avisos de contratos e chamados aparecerão por cima de qualquer aplicativo.',
+                            getRootDoc() + '/front/contract.php',
+                            'glpi_desktop_enabled'
+                        );
+                    }
+                });
+            });
+
+            stack.appendChild(card);
+        } catch (e) {}
+    }
+
     // Garante container flutuante na tela
     function ensureToastContainer() {
         injectStyles();
@@ -419,6 +509,12 @@
 
             stack.appendChild(card);
             playChimeSound();
+            sendDesktopNotification(
+                titleTxt + ' · GLPI',
+                (evt.first_name || '') + ' — ' + dueLabel.replace(/&middot;/g, '·'),
+                contractUrl,
+                evt.id || 'glpi_contract_alert'
+            );
             var cTimer = setTimeout(closeCard, 25000);
             card.addEventListener('mouseenter', function() { clearTimeout(cTimer); });
             card.addEventListener('mouseleave', function() { cTimer = setTimeout(closeCard, 6000); });
@@ -490,6 +586,12 @@
 
         container.appendChild(toast);
         playChimeSound();
+        sendDesktopNotification(
+            badgeLabel + ' #' + evt.ticket_id + ' · GLPI',
+            (evt.technician_name || 'Técnico') + ' ' + actionText + '#' + evt.ticket_id + (evt.ticket_title ? ' — ' + evt.ticket_title : ''),
+            getRootDoc() + '/front/ticket.form.php?id=' + evt.ticket_id,
+            'glpi_ticket_' + evt.ticket_id + '_' + (evt.status || '')
+        );
 
         // Botão Fechar
         var closeBtn = toast.querySelector('.glpi-toast-close');
@@ -727,6 +829,9 @@
                         }
 
                         // Aviso de vencimento de contratos para Técnicos e Admins
+                        if (window.__glpiIsTechnician) {
+                            maybePromptDesktopNotifications();
+                        }
                         if (data.contract_alert && window.__glpiIsTechnician) {
                             showLiveToast(data.contract_alert);
                         }
