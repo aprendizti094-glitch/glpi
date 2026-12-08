@@ -394,8 +394,10 @@ class Cartridge extends CommonDBRelation
             $used       = self::getUsedNumber($tID);
             $old        = self::getOldNumber($tID);
             $highlight  = "";
-            if ($unused <= $alarm_threshold) {
+            $lowStockBadge = "";
+            if ($alarm_threshold >= 0 && $unused <= $alarm_threshold) {
                 $highlight = "tab_bg_1_2";
+                $lowStockBadge = "<tr><td colspan='4' style='padding-top:4px;'><span style='display:inline-flex;align-items:center;gap:4px;background:#FEF2F2;color:#DC2626;border:1px solid #FECACA;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700;'>&#9888; Estoque baixo (&le; $alarm_threshold)</span></td></tr>";
             }
 
             if (!$nohtml) {
@@ -408,7 +410,7 @@ class Cartridge extends CommonDBRelation
                 $out .= 'Em uso';
                 $out .= "</td><td>$used</td><td>";
                 $out .= 'Vazios';
-                $out .= "</td><td>$old</td></tr></table>";
+                $out .= "</td><td>$old</td></tr>" . $lowStockBadge . "</table>";
             } else {
                 //TRANS : for display cartridges count : %1$d is the total number,
                 //        %2$d the new one, %3$d the used one, %4$d worn one
